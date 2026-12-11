@@ -1,9 +1,22 @@
-# Cloudflare Pages: האתר + פונקציות קטנות לספירה (D1) ולשער השבת
+# Cloudflare Worker: קובצי האתר + פונקציות קטנות לספירה (D1) ולשער השבת.
+# מתפרסם אוטומטית מ-main דרך Workers Builds של Cloudflare (מחובר לגיטהאב), בלי מפתח בריפו.
+# פקודת הבנייה: bash scripts/cf-build.sh  ·  פקודת הפרסום: npx wrangler deploy
 name = "rega"
-pages_build_output_dir = "dist"
+main = "build/index.js"
 compatibility_date = "2026-10-01"
+workers_dev = false
+preview_urls = false
+
+[assets]
+directory = "dist"
+binding = "ASSETS"
+run_worker_first = true
 
 [[d1_databases]]
 binding = "DB"
 database_name = "rega"
 database_id = "51f2555f-6a08-4ebe-a941-87677efee01c"
+
+[[routes]]
+pattern = "rega.hopetohelp.net"
+custom_domain = true

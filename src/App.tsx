@@ -9,11 +9,9 @@ import { Info, INFO_PATHS, type InfoPath } from "./pages/Info";
 import { track, trackVisit } from "./lib/track";
 import { VIDEO } from "./engine/types";
 import { Stats } from "./components/Stats";
-import { applyTheme, savedTheme, type Theme } from "./lib/theme";
+import { HthLogo, KitFooter, SkipLink, TopBar } from "./components/Kit";
 import { isClosed, reopensAt } from "./lib/shabbat";
 
-const SUN = <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>;
-const MOON = <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" /></svg>;
 
 /** תמונה של הגולש: מוקטנת במכשיר, לא עולה לשום מקום */
 async function loadImage(file: File) {
@@ -30,7 +28,6 @@ export function App() {
 function Home() {
   const [closed, setClosed] = useState(isClosed());
   useEffect(() => { const id = setInterval(() => setClosed(isClosed()), 60_000); return () => clearInterval(id); }, []);
-  const [theme, setTheme] = useState<Theme>(savedTheme());
   const [ideaId, setIdeaId] = useState(() => ideaById(new URLSearchParams(location.search).get("b")).id);
   const idea = ideaById(ideaId);
   const [values, setValues] = useState<Values>(() => defaults(idea));
@@ -45,10 +42,11 @@ function Home() {
   useEffect(() => { if (!closed) trackVisit(); }, [closed]);
 
   if (closed) return (
-    <main className="closed">
+    <main className="closed" id="main-content" tabIndex={-1}>
       <span className="logo">רגע לברך<i>.</i></span>
       <h1>סגור בשבת ובחג</h1>
       <p>נשמח לברך איתכם שוב {reopensAt()}.</p>
+      <HthLogo big />
     </main>
   );
 
@@ -68,7 +66,6 @@ function Home() {
       <input type={f.kind} value={values[f.id]} maxLength={f.max} required={!f.optional} onChange={(e) => set(f.id, e.target.value)} />
     </label>
   );
-  const toggleTheme = () => { const t = theme === "dark" ? "light" : "dark"; setTheme(t); applyTheme(t); };
 
   async function make() {
     setError(""); setVideo(null); setProgress(0);
@@ -102,19 +99,15 @@ function Home() {
 
   return (
     <div className="page">
-      <header className="top">
-        <div className="brand"><span className="logo">רגע לברך<i>.</i></span></div>
-        <div className="actions">
-          <button type="button" className="pill icon" aria-label={theme === "dark" ? "מעבר לתצוגת יום" : "מעבר לתצוגת לילה"} onClick={toggleTheme}>{theme === "dark" ? SUN : MOON}</button>
-        </div>
-      </header>
+      <SkipLink />
+      <TopBar home />
 
       <section className="hero">
         <h1>רגע אחד,<br />והברכה מוכנה.</h1>
         <p>סרטון ברכה אישי — לשמחה, לחג, לשבת או לעסק. מוכן לשליחה בוואטסאפ. בחינם.</p>
       </section>
 
-      <main className="main">
+      <main className="main" id="main-content" tabIndex={-1}>
         <section className="pick" aria-labelledby="pick-h">
           <h2 className="step" id="pick-h"><b>01</b>על מה מברכים?</h2>
           <div className="ideas" role="group" aria-labelledby="pick-h">
@@ -167,7 +160,7 @@ function Home() {
       <Stats />
 
       <footer className="foot">
-        <About />
+        <KitFooter />
       </footer>
     </div>
   );
@@ -190,14 +183,4 @@ function Thumb({ idea, palette }: { idea: Idea; palette: Palette }) {
     return () => { off = true; };
   }, [idea, palette]);
   return <canvas ref={ref} width={216} height={384} />;
-}
-
-function About() {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button type="button" className="pill" aria-expanded={open} onClick={() => setOpen(!open)} style={{ color: "var(--soft)" }}>אודות</button>
-      {open && <div className="links"><a href="/about">על רגע לברך</a><a href="/privacy">פרטיות</a><a href="/accessibility">הצהרת נגישות</a><a href="/terms">תנאי שימוש</a><a href="/contact">פנייה אלינו</a></div>}
-    </>
-  );
 }

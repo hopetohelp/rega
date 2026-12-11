@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
-import { IDEAS } from "./engine/ideas";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ideaById, IDEAS } from "./engine/ideas";
 import { TRACKS, trackById } from "./engine/music";
 import { PALETTES, paletteById } from "./engine/palettes";
 import { renderVideo, type VideoFile } from "./engine/render";
-import { defaults, type Assets, type Values } from "./engine/types";
+import { defaults, visible, type Assets, type Field, type Idea, type Palette, type Values } from "./engine/types";
 import { Preview } from "./components/Preview";
 import { Info, INFO_PATHS, type InfoPath } from "./pages/Info";
 import { track, trackVisit } from "./lib/track";
@@ -31,7 +31,8 @@ function Home() {
   const [closed, setClosed] = useState(isClosed());
   useEffect(() => { const id = setInterval(() => setClosed(isClosed()), 60_000); return () => clearInterval(id); }, []);
   const [theme, setTheme] = useState<Theme>(savedTheme());
-  const idea = IDEAS[0];  // גרסת הבדיקה: רעיון אחד — הזמנה לשמחה (הכרעת בעלים)
+  const [ideaId, setIdeaId] = useState(() => ideaById(new URLSearchParams(location.search).get("b")).id);
+  const idea = ideaById(ideaId);
   const [values, setValues] = useState<Values>(() => defaults(idea));
   const [paletteId, setPaletteId] = useState(PALETTES[0].id);
   const [trackId, setTrackId] = useState(TRACKS[0].id);
@@ -52,6 +53,21 @@ function Home() {
   );
 
   const set = (id: string, v: string) => { setValues({ ...values, [id]: v }); setVideo(null); };
+  const choose = (i: Idea) => {
+    if (i.id === idea.id) return;
+    setIdeaId(i.id); setValues(defaults(i)); setVideo(null);
+    const u = new URL(location.href); u.searchParams.set("b", i.id); history.replaceState(null, "", u);
+  };
+  const isInvite = idea.id === "simcha";
+  const field = (f: Field) => !visible(f, values) ? null : f.kind === "select" ? (
+    <label key={f.id}>{f.label}
+      <select value={values[f.id]} onChange={(e) => set(f.id, e.target.value)}>{f.options!.map((o) => <option key={o}>{o}</option>)}</select>
+    </label>
+  ) : (
+    <label key={f.id}>{f.label}
+      <input type={f.kind} value={values[f.id]} maxLength={f.max} required={!f.optional} onChange={(e) => set(f.id, e.target.value)} />
+    </label>
+  );
   const toggleTheme = () => { const t = theme === "dark" ? "light" : "dark"; setTheme(t); applyTheme(t); };
 
   async function make() {
@@ -73,7 +89,7 @@ function Home() {
     else { const a = document.createElement("a"); a.href = video.url; a.download = video.name; a.click(); }
   }
 
-  /** ההזמנה כתמונה — למי שמקבל בטלפון בלי וידאו */
+  /** הברכה כתמונה — למי שמקבל בטלפון בלי וידאו */
   function poster() {
     const c = document.createElement("canvas"); c.width = VIDEO.W; c.height = VIDEO.H;
     idea.draw(c.getContext("2d")!, 0, values, palette, assets);
@@ -95,25 +111,30 @@ function Home() {
 
       <section className="hero">
         <h1>רגע אחד,<br />והברכה מוכנה.</h1>
-        <p>סרטון הזמנה אישי לשמחה — מוכן לשליחה בוואטסאפ. בחינם.</p>
+        <p>סרטון ברכה אישי — לשמחה, לחג, לשבת או לעסק. מוכן לשליחה בוואטסאפ. בחינם.</p>
       </section>
 
       <main className="main">
+        <section className="pick" aria-labelledby="pick-h">
+          <h2 className="step" id="pick-h"><b>01</b>על מה מברכים?</h2>
+          <div className="ideas" role="group" aria-labelledby="pick-h">
+            {IDEAS.map((i) => (
+              <button key={i.id} type="button" className="idea" aria-pressed={i.id === idea.id} onClick={() => choose(i)}>
+                <span className="thumb" aria-hidden="true"><Thumb idea={i} palette={palette} /></span>
+                <span className="txt"><span className="nm">{i.name}</span>{i.blurb && <span className="mt">{i.blurb}</span>}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+
         <form className="form" onSubmit={(e) => { e.preventDefault(); void make(); }}>
-          <h2 className="step"><b>01</b>מה לכתוב?</h2>
-          {idea.fields.map((f) => f.kind === "select" ? (
-            <label key={f.id}>{f.label}
-              <select value={values[f.id]} onChange={(e) => set(f.id, e.target.value)}>{f.options!.map((o) => <option key={o}>{o}</option>)}</select>
-            </label>
-          ) : (
-            <label key={f.id}>{f.label}
-              <input type={f.kind} value={values[f.id]} maxLength={f.max} required onChange={(e) => set(f.id, e.target.value)} />
-            </label>
-          ))}
-          <h2 className="step" style={{ marginTop: 8 }}><b>02</b>צבע וצליל</h2>
+          <h2 className="step"><b>02</b>מה לכתוב?</h2>
+          {idea.fields.filter((f) => f.group !== "look").map(field)}
+          <h2 className="step" style={{ marginTop: 8 }}><b>03</b>צבע, צליל וסגנון</h2>
           <div className="swatches" role="group" aria-label="צבעים">
             {PALETTES.map((p) => <button key={p.id} type="button" className="swatch" style={{ background: p.swatch }} aria-label={p.label} aria-pressed={p.id === paletteId} onClick={() => { setPaletteId(p.id); setVideo(null); }} />)}
           </div>
+          {idea.fields.filter((f) => f.group === "look").map(field)}
           <label>מוזיקה
             <select value={trackId} onChange={(e) => { setTrackId(e.target.value); setVideo(null); }}>{TRACKS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select>
           </label>
@@ -134,7 +155,7 @@ function Home() {
                 <div className="acts">
                   <button type="button" className="primary" onClick={() => void share()}>שליחה</button>
                   <a href={video.url} download={fileName} onClick={() => track("download", { idea: idea.id })}>הורדה</a>
-                  <button type="button" className="wide" onClick={poster}>ההזמנה גם כתמונה</button>
+                  <button type="button" className="wide" onClick={poster}>{isInvite ? "ההזמנה גם כתמונה" : "הברכה גם כתמונה"}</button>
                 </div>
                 <button type="button" className="pill" onClick={() => setVideo(null)}>חזרה לעריכה</button>
               </div>
@@ -150,6 +171,25 @@ function Home() {
       </footer>
     </div>
   );
+}
+
+/** תמונה קטנה של כל ברכה — הפריים הראשון שלה, בצבע שנבחר */
+function Thumb({ idea, palette }: { idea: Idea; palette: Palette }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let off = false;
+    const paint = () => {
+      const el = ref.current; if (off || !el) return;
+      const big = document.createElement("canvas"); big.width = VIDEO.W; big.height = VIDEO.H;
+      try { idea.draw(big.getContext("2d")!, 0, defaults(idea), palette, { image: null }); } catch { return; }
+      const c = el.getContext("2d"); if (!c) return;
+      c.drawImage(big, 0, 0, el.width, el.height);
+    };
+    const run = () => (window.requestIdleCallback ? window.requestIdleCallback(paint) : setTimeout(paint, 30));
+    void (document.fonts?.ready ?? Promise.resolve()).then(run);
+    return () => { off = true; };
+  }, [idea, palette]);
+  return <canvas ref={ref} width={216} height={384} />;
 }
 
 function About() {

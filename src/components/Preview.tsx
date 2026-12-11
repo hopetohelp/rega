@@ -11,11 +11,11 @@ const ICON = {
 };
 
 /** תצוגה חיה: מצייר את הסרטון בזמן אמת, בלולאה. עם צליל — השעון הוא המוזיקה עצמה, כך שהתמונה צמודה למכות */
-export function Preview({ idea, values, palette, assets, music }: { idea: Idea; values: Values; palette: Palette; assets: Assets; music: string | null }) {
+export function Preview({ idea, values, palette, assets, music }: { idea: Idea; values: Values; palette: Palette; assets: Assets; music: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(!reduced());
-  const [sound, setSound] = useState(false);
+  const [sound, setSound] = useState(true);  // סרטון תמיד עם צליל; הדפדפן מנגן אחרי נגיעה ראשונה בדף
   const [t, setT] = useState(0);
   const props = useRef({ idea, values, palette, assets });
   props.current = { idea, values, palette, assets };
@@ -25,7 +25,16 @@ export function Preview({ idea, values, palette, assets, music }: { idea: Idea; 
     const c = ref.current?.getContext("2d");
     if (!c) return;
     const au = audio.current, withSound = sound && !!music && !!au;
-    if (withSound) { au.currentTime = clock.current; if (playing) void au.play().catch(() => setSound(false)); else au.pause(); }
+    let retry: (() => void) | null = null;
+    if (withSound) {
+      au.currentTime = clock.current;
+      if (playing) void au.play().catch(() => {
+        // הדפדפן חוסם צליל עד שהגולש נוגע בדף — מנגנים בנגיעה הראשונה
+        retry = () => { au.currentTime = clock.current; void au.play().catch(() => {}); };
+        addEventListener("pointerdown", retry, { once: true }); addEventListener("keydown", retry, { once: true });
+      });
+      else au.pause();
+    }
     else au?.pause();
     let raf = 0, last = performance.now();
     const frame = (now: number) => {
@@ -40,7 +49,7 @@ export function Preview({ idea, values, palette, assets, music }: { idea: Idea; 
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(raf); au?.pause(); };
+    return () => { cancelAnimationFrame(raf); au?.pause(); if (retry) { removeEventListener("pointerdown", retry); removeEventListener("keydown", retry); } };
   }, [playing, sound, music]);
 
   return (
@@ -48,10 +57,10 @@ export function Preview({ idea, values, palette, assets, music }: { idea: Idea; 
       <div className="screen">
         <canvas ref={ref} width={VIDEO.W} height={VIDEO.H} role="img" aria-label={`תצוגה מקדימה: ${idea.name}`} />
       </div>
-      {music && <audio ref={audio} src={music} loop preload="auto" onEnded={() => { clock.current = 0; }} />}
+      <audio ref={audio} src={music} loop preload="auto" onEnded={() => { clock.current = 0; }} />
       <div className="play">
         <button type="button" className="pill icon" aria-label={playing ? "השהיה" : "ניגון"} onClick={() => setPlaying(!playing)}>{playing ? ICON.pause : ICON.play}</button>
-        {music && <button type="button" className="pill icon" aria-label={sound ? "השתקה" : "הפעלת צליל"} aria-pressed={sound} onClick={() => setSound(!sound)}>{sound ? ICON.on : ICON.off}</button>}
+        <button type="button" className="pill icon" aria-label={sound ? "השתקה" : "הפעלת צליל"} aria-pressed={sound} onClick={() => setSound(!sound)}>{sound ? ICON.on : ICON.off}</button>
         <div className="bar" aria-hidden="true"><span style={{ width: `${(t / VIDEO.DUR) * 100}%` }} /></div>
         <span dir="ltr" style={{ fontSize: 13, color: "var(--soft)", fontVariantNumeric: "tabular-nums" }}>0:{String(Math.floor(t)).padStart(2, "0")} / 0:20</span>
       </div>

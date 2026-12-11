@@ -9,7 +9,7 @@ const { W, H, FPS, DUR } = VIDEO;
 const FRAMES = FPS * DUR, RATE = 48000;
 
 export interface VideoFile { blob: Blob; name: string; type: string; ms: number }
-type Job = { idea: Idea; values: Values; palette: Palette; assets: Assets; music: string | null };
+type Job = { idea: Idea; values: Values; palette: Palette; assets: Assets; music: string };
 
 const canvas = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; return c; };
 
@@ -30,6 +30,7 @@ async function webCodecs(job: Job, aac: Uint8Array | null, onProgress: (k: numbe
   const video = { codec: "avc1.640028", width: W, height: H, bitrate: 5_000_000, framerate: FPS };
   if (!(await VideoEncoder.isConfigSupported(video).catch(() => null))?.supported) return null;
   const frames = aac ? adtsFrames(aac).slice(1) : [];
+  if (!frames.length) throw new Error("no-music");  // סרטון תמיד עם צליל
   const muxer = new Muxer({
     target: new ArrayBufferTarget(), fastStart: "in-memory", firstTimestampBehavior: "offset",
     video: { codec: "avc", width: W, height: H, frameRate: FPS },
@@ -61,6 +62,7 @@ async function realtime(job: Job, aac: Uint8Array | null, onProgress: (k: number
   job.idea.draw(ctx, 0, job.values, job.palette, job.assets);
   const stream = cv.captureStream(FPS), ac = new AudioContext({ sampleRate: RATE });
   const audio = aac ? await ac.decodeAudioData(aac.slice().buffer).catch(() => null) : null;
+  if (!audio) { void ac.close(); throw new Error("no-music"); }  // סרטון תמיד עם צליל
   let src: AudioBufferSourceNode | null = null;
   if (audio) { const dest = ac.createMediaStreamDestination(); src = ac.createBufferSource(); src.buffer = audio; src.connect(dest); dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t)); }
   const type = ["video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"].find((t) => MediaRecorder.isTypeSupported(t)) ?? "";
@@ -90,7 +92,8 @@ export async function renderVideo(job: Job, onProgress: (k: number) => void = ()
   const t0 = performance.now();
   // הגופנים חייבים להיות טעונים לפני הפריים הראשון, אחרת הסרטון נפתח בגופן חלופי
   await Promise.all(["900 100px 'Frank Ruhl Libre'", "700 100px 'Frank Ruhl Libre'", "500 100px Rubik", "400 100px Rubik"].map((f) => document.fonts.load(f, "אב"))).catch(() => {});
-  const aac = job.music ? await fetch(job.music).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => b && new Uint8Array(b)).catch(() => null) : null;
+  const aac = await fetch(job.music).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => b && new Uint8Array(b)).catch(() => null);
+  if (!aac) throw new Error("no-music");  // סרטון תמיד עם צליל: בלי מוזיקה לא בונים
   let blob: Blob | null = null;
   try { blob = await webCodecs(job, aac, onProgress); } catch { blob = null; }
   if (!blob) blob = await realtime(job, aac, onProgress);

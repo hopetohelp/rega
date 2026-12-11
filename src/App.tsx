@@ -73,8 +73,8 @@ function Home() {
       const f = await renderVideo({ idea, values, palette, assets, music: trackById(trackId).file }, setProgress);
       setVideo({ ...f, url: URL.createObjectURL(f.blob) });
       track("create", { idea: idea.id, palette: paletteId, music: trackId, ms: Math.round(f.ms) });
-    } catch {
-      setError("משהו השתבש. אפשר לנסות שוב.");
+    } catch (e) {
+      setError(e instanceof Error && e.message === "no-music" ? "המוזיקה לא נטענה, ולכן הסרטון לא נבנה. אפשר לנסות שוב." : "משהו השתבש. אפשר לנסות שוב.");
     } finally { setProgress(null); }
   }
 

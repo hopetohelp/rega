@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
-/** מזהה הלקוח של Google — גלוי, לא סוד (הכרעת בעלים: המזהה המשותף, בשם התצוגה hopetohelp) */
-const CLIENT_ID = "842977993302-8n4sibbf7rgr6e1ludvi28oojua9ht9t.apps.googleusercontent.com";
+/** מזהה הלקוח של Google — גלוי, לא סוד. מזהה ייעודי לרגע בפרויקט Google Cloud "hopetohelp 2" (hopetohelp-2), שם תצוגה "מקווה לעזור" (הכרעת בעלים 11.12.2026) */
+const CLIENT_ID = "237179815309-0acth3vtk6c54jq5c7k5i7cv0ghgfeto.apps.googleusercontent.com";
 
 interface User { name: string; email: string; verified: boolean }
 type GoogleId = { accounts: { id: { initialize(o: object): void; renderButton(el: HTMLElement, o: object): void; disableAutoSelect(): void } } };

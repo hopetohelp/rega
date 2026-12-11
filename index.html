@@ -1,11 +1,21 @@
 <!doctype html>
-<html lang="he" dir="rtl">
+<html lang="he" dir="rtl" data-kit="rega">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>רגע לברך — סרטון ברכה אישי, בחינם</title>
     <meta name="description" content="כותבים כמה מילים ומקבלים סרטון ברכה אישי, מוכן לשליחה. בחינם." />
     <meta name="theme-color" content="#F7F2E9" />
+    <script>
+      /* החבילה האחידה: יום/לילה והגדרות נגישות לפני שהדף מצויר, בלי הבהוב */
+      (function () { try {
+        var r = document.documentElement;
+        if (localStorage.getItem("rega-theme") === "dark") r.setAttribute("data-theme", "dark");
+        var s = JSON.parse(localStorage.getItem("rega-a11y") || "{}");
+        if (s.text) r.setAttribute("data-a11y-text", s.text);
+        ["contrast", "links", "font", "still"].forEach(function (k) { if (s[k]) r.setAttribute("data-a11y-" + k, ""); });
+      } catch (e) {} })();
+    </script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body>

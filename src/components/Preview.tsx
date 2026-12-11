@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { VIDEO, type Assets, type Idea, type Palette, type Values } from "../engine/types";
 
-const reduced = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduced = () => (typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches) || document.documentElement.hasAttribute("data-a11y-still");
 
 const ICON = {
   play: <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17 5v14L6 12z" /></svg>,

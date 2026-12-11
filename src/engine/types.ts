@@ -24,6 +24,12 @@ export interface Field {
   default: string;
   options?: string[];
   max?: number;
+  /** מוצג רק כשבשדה אחר נבחר ערך מסוים (למשל "נוסח משלי") */
+  showIf?: { field: string; is: string };
+  /** אפשר להשאיר ריק */
+  optional?: boolean;
+  /** "look" = מוצג בשלב העיצוב, ליד הצבע והצליל */
+  group?: "look";
 }
 
 export type Values = Record<string, string>;
@@ -35,6 +41,8 @@ export interface Assets {
 export interface Idea {
   id: string;
   name: string;
+  /** שורת הסבר קצרה בבחירה */
+  blurb?: string;
   fields: Field[];
   /** זמני המעברים בשניות — כל אחד כפולה של 2, כדי שינחת על מכה בכל נעימה */
   cuts: number[];
@@ -42,3 +50,6 @@ export interface Idea {
 }
 
 export const defaults = (idea: Idea): Values => Object.fromEntries(idea.fields.map((f) => [f.id, f.default]));
+
+/** האם להציג שדה לפי הערכים הנוכחיים */
+export const visible = (f: Field, v: Values) => !f.showIf || v[f.showIf.field] === f.showIf.is;

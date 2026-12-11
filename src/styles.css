@@ -56,8 +56,9 @@ a { color: inherit; }
 
 .ideas { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px; }
 .idea { flex: 0 0 112px; display: flex; flex-direction: column; gap: 6px; padding: 0; border: 0; background: transparent; text-align: right; }
-.idea .thumb { width: 112px; aspect-ratio: 9 / 16; border-radius: 14px; background: var(--surf); border: 2px solid var(--line); padding: 10px; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; font-family: var(--serif); font-weight: 700; font-size: 16px; line-height: 1.1; }
-.idea .thumb::before { content: ""; width: 20px; height: 2px; background: var(--acc); }
+.idea .thumb { width: 112px; aspect-ratio: 9 / 16; border-radius: 14px; background: var(--surf); border: 2px solid var(--line); overflow: hidden; display: block; }
+.idea .thumb canvas { width: 100%; height: 100%; display: block; }
+.idea:focus-visible { outline: 3px solid var(--acc); outline-offset: 3px; border-radius: 14px; }
 .idea[aria-pressed="true"] .thumb { border-color: var(--acc); }
 .idea .txt { display: flex; flex-direction: column; gap: 2px; }
 .idea .nm { font-size: 14px; font-weight: 500; }
@@ -120,13 +121,8 @@ a { color: inherit; }
   .logo { font-size: 34px; }
   .hero { max-width: 1160px; margin: 0 auto; width: 100%; padding: 8px 56px 24px; }
   .main { grid-template-columns: minmax(0, 1fr) 360px; padding: 12px 56px 0; gap: 56px; max-width: 1160px; margin: 0 auto; width: 100%; box-sizing: border-box; }
-  .main .pick { grid-column: auto; }
-  .ideas { display: flex; flex-direction: column; gap: 10px; }
-  .idea { flex: none; flex-direction: row; align-items: center; gap: 14px; padding: 10px; border-radius: 14px; border: 2px solid transparent; }
-  .idea[aria-pressed="true"] { border-color: var(--acc); background: var(--surf); }
-  .idea .thumb { width: 54px; height: 96px; flex: 0 0 54px; padding: 6px; font-size: 0; border-width: 0; background: var(--line); }
-  .idea .txt { display: flex; flex-direction: column; gap: 3px; }
-  .idea .nm { font-size: 17px; }
+  .main .pick { grid-column: 1 / -1; }
+  .ideas { gap: 16px; }
   .stats { margin: 24px 56px 0; padding: 16px 8px; }
   .stats div { flex-direction: row; justify-content: center; align-items: baseline; gap: 10px; }
 }

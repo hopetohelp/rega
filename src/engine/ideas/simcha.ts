@@ -91,7 +91,8 @@ const CUT_FX = ["glitch", "whip", "punch", "glitch", "iris", "whip", "glitch", "
 
 export const simcha: Idea = {
   id: "simcha",
-  name: "שמחה במשפחה",
+  name: "הזמנה לשמחה",
+  blurb: "בר מצווה, ברית, חנוכת בית ועוד",
   cuts: [2, 4, 6, 8, 10, 12, 14, 16, 18],
   fields: [
     { id: "occasion", label: "סוג השמחה", kind: "select", default: "בר מצווה", options: ["בר מצווה", "ברית", "פדיון הבן", "חנוכת בית", "סיום מסכת", "הכנסת ספר תורה"] },

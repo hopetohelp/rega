@@ -1,14 +1,8 @@
 import type { Idea } from "../types";
+import { birthday, business, chag, community, daily, mazaltov, refua, shabbat, todah } from "./greetings";
 import { simcha } from "./simcha";
 
-/** הרעיונות שמוכנים לשימוש; השאר יתווספו בהמשך באותו מבנה */
-export const IDEAS: Idea[] = [simcha];
+/** עשר הברכות, בסדר שבו הן מוצגות בבחירה */
+export const IDEAS: Idea[] = [simcha, birthday, mazaltov, shabbat, chag, daily, refua, todah, business, community];
 
-/** כל הרעיונות שיוצגו בבחירה — כולל אלה שבהכנה */
-export const ALL_IDEAS = [
-  { id: "simcha", name: "שמחה במשפחה", ready: true },
-  { id: "chag", name: "חג שמח", ready: false },
-  { id: "business", name: "מבצע לעסק", ready: false },
-  { id: "community", name: "הודעה לקהילה", ready: false },
-  { id: "year", name: "השנה שלי", ready: false },
-];
+export const ideaById = (id: string | null | undefined) => IDEAS.find((i) => i.id === id) ?? IDEAS[0];
